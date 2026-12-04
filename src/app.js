@@ -12,7 +12,6 @@ const pesananRoutes = require("./routes/pesananRoutes");
 
 const app = express();
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -28,8 +27,8 @@ const swaggerOptions = {
     },
     servers: [
       {
-        url: "http://localhost:8000",
-        description: "Local Server",
+        url: process.env.API_URL || "http://localhost:8000",
+        description: "API Server",
       },
     ],
     components: {
@@ -42,7 +41,7 @@ const swaggerOptions = {
       },
     },
   },
-  apis: ["./src/routes/*.js"],
+  apis: [path.join(__dirname, "routes/*.js")],
 };
 
 const swaggerDocs = swaggerJsDoc(swaggerOptions);
@@ -54,7 +53,7 @@ app.use(
   swaggerUi.setup(swaggerDocs)
 );
 
-// Menampilkan gambar dari folder uploads
+// Folder uploads lama
 app.use(
   "/uploads",
   express.static(path.join(__dirname, "../uploads"))
