@@ -46,6 +46,10 @@ const swaggerOptions = {
 
 const swaggerDocs = swaggerJsDoc(swaggerOptions);
 
+app.get("/api-docs.json", (req, res) => {
+  res.json(swaggerDocs);
+});
+
 // Halaman dokumentasi Swagger
 app.use(
   "/api-docs",
