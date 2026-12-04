@@ -1,6 +1,10 @@
+
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
+
+const swaggerJsDoc = require("swagger-jsdoc");
+const swaggerUi = require("swagger-ui-express");
 
 const authRoutes = require("./routes/authRoutes");
 const produkRoutes = require("./routes/produkRoutes");
@@ -8,9 +12,47 @@ const pesananRoutes = require("./routes/pesananRoutes");
 
 const app = express();
 
+// Middleware
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Konfigurasi Swagger
+const swaggerOptions = {
+  definition: {
+    openapi: "3.0.0",
+    info: {
+      title: "AT Store API",
+      version: "1.0.0",
+      description: "Dokumentasi API aplikasi AT Store",
+    },
+    servers: [
+      {
+        url: "http://localhost:8000",
+        description: "Local Server",
+      },
+    ],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "JWT",
+        },
+      },
+    },
+  },
+  apis: ["./src/routes/*.js"],
+};
+
+const swaggerDocs = swaggerJsDoc(swaggerOptions);
+
+// Halaman dokumentasi Swagger
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerDocs)
+);
 
 // Menampilkan gambar dari folder uploads
 app.use(
@@ -18,10 +60,10 @@ app.use(
   express.static(path.join(__dirname, "../uploads"))
 );
 
-// Halaman utama untuk mengecek server
+// Halaman utama
 app.get("/", (req, res) => {
   res.json({
-    message: "API ATK Store berhasil dijalankan!",
+    message: "API AT Store berhasil dijalankan!",
   });
 });
 
