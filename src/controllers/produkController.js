@@ -1,15 +1,50 @@
-const db = require("../config/db");
-const fs = require("fs");
-const path = require("path");
 
-const removeImage = (image) => {
+const db = require("../config/db");
+const cloudinary = require("../config/cloudinary");
+
+// Upload gambar ke Cloudinary
+const uploadImage = async (file) => {
+  if (!file) return null;
+
+  return new Promise((resolve, reject) => {
+    cloudinary.uploader.upload_stream(
+      {
+        folder: "at-store/produk",
+        resource_type: "image",
+      },
+      (error, result) => {
+        if (error) return reject(error);
+        resolve(result);
+      }
+    ).end(file.buffer);
+  });
+};
+
+// Hapus gambar dari Cloudinary
+const removeImage = async (image) => {
   if (!image) return;
 
-  const fileName = path.basename(image);
-  const imagePath = path.join(__dirname, "../../uploads", fileName);
+  try {
+    const url = new URL(image);
+    if (!url.hostname.endsWith("cloudinary.com")) return;
 
-  if (fs.existsSync(imagePath)) {
-    fs.unlinkSync(imagePath);
+    const parts = url.pathname.split("/");
+    const uploadIndex = parts.indexOf("upload");
+
+    if (uploadIndex === -1) return;
+
+    const publicId = parts
+      .slice(uploadIndex + 2)
+      .join("/")
+      .replace(/\.[^/.]+$/, "");
+
+    if (publicId) {
+      await cloudinary.uploader.destroy(publicId, {
+        resource_type: "image",
+      });
+    }
+  } catch (error) {
+    console.error("Gagal menghapus gambar:", error.message);
   }
 };
 
@@ -22,9 +57,7 @@ const getProduk = async (req, res) => {
 
     res.json(products);
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    res.status(500).json({ message: error.message });
   }
 };
 
@@ -44,9 +77,7 @@ const getProdukById = async (req, res) => {
 
     res.json(products[0]);
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    res.status(500).json({ message: error.message });
   }
 };
 
@@ -72,21 +103,17 @@ const tambahProduk = async (req, res) => {
       });
     }
 
-    const gambar = req.file
-      ? `/uploads/${req.file.filename}`
+    const uploaded = req.file
+      ? await uploadImage(req.file)
       : null;
+
+    const gambar = uploaded ? uploaded.secure_url : null;
 
     const [result] = await db.query(
       `INSERT INTO produk
        (nama_produk, harga, stok, deskripsi, gambar)
        VALUES (?, ?, ?, ?, ?)`,
-      [
-        nama_produk,
-        harga,
-        stok,
-        deskripsi || "",
-        gambar,
-      ]
+      [nama_produk, harga, stok, deskripsi || "", gambar]
     );
 
     res.status(201).json({
@@ -94,9 +121,7 @@ const tambahProduk = async (req, res) => {
       id_produk: result.insertId,
     });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    res.status(500).json({ message: error.message });
   }
 };
 
@@ -117,7 +142,6 @@ const updateProduk = async (req, res) => {
     }
 
     const oldProduct = products[0];
-
     const newHarga = harga ?? oldProduct.harga;
     const newStok = stok ?? oldProduct.stok;
 
@@ -132,8 +156,12 @@ const updateProduk = async (req, res) => {
       });
     }
 
-    const gambar = req.file
-      ? `/uploads/${req.file.filename}`
+    const uploaded = req.file
+      ? await uploadImage(req.file)
+      : null;
+
+    const gambar = uploaded
+      ? uploaded.secure_url
       : oldProduct.gambar;
 
     await db.query(
@@ -154,17 +182,15 @@ const updateProduk = async (req, res) => {
       ]
     );
 
-    if (req.file && oldProduct.gambar) {
-      removeImage(oldProduct.gambar);
+    if (uploaded && oldProduct.gambar) {
+      await removeImage(oldProduct.gambar);
     }
 
     res.json({
       message: "Produk berhasil diperbarui.",
     });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    res.status(500).json({ message: error.message });
   }
 };
 
@@ -187,7 +213,7 @@ const hapusProduk = async (req, res) => {
       [req.params.id]
     );
 
-    removeImage(products[0].gambar);
+    await removeImage(products[0].gambar);
 
     res.json({
       message: "Produk berhasil dihapus.",
@@ -199,9 +225,7 @@ const hapusProduk = async (req, res) => {
       });
     }
 
-    res.status(500).json({
-      message: error.message,
-    });
+    res.status(500).json({ message: error.message });
   }
 };
 

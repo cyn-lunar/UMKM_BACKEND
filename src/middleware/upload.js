@@ -1,41 +1,9 @@
 const multer = require("multer");
-const path = require("path");
-const fs = require("fs");
 
-// Lokasi folder uploads
-const uploadDir = path.join(__dirname, "../../uploads");
+const storage = multer.memoryStorage();
 
-// Membuat folder jika belum tersedia
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
-
-// Penyimpanan gambar
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir);
-  },
-
-  filename: (req, file, cb) => {
-    const uniqueName =
-      Date.now() +
-      "-" +
-      Math.round(Math.random() * 1E9) +
-      path.extname(file.originalname).toLowerCase();
-
-    cb(null, uniqueName);
-  },
-});
-
-// Validasi gambar
 const fileFilter = (req, file, cb) => {
-  const allowedExtensions = [
-    ".jpg",
-    ".jpeg",
-    ".png",
-    ".webp",
-  ];
-
+  const allowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
   const allowedMimeTypes = [
     "image/jpeg",
     "image/png",
@@ -43,6 +11,7 @@ const fileFilter = (req, file, cb) => {
     "application/octet-stream",
   ];
 
+  const path = require("path");
   const extension = path.extname(file.originalname).toLowerCase();
 
   if (
@@ -56,8 +25,8 @@ const fileFilter = (req, file, cb) => {
 };
 
 const upload = multer({
-  storage: storage,
-  fileFilter: fileFilter,
+  storage,
+  fileFilter,
 });
 
 module.exports = upload;
