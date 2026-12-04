@@ -1,3 +1,4 @@
+
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
@@ -26,8 +27,8 @@ const swaggerOptions = {
     },
     servers: [
       {
-        url: "http://umkmbackend.vercel.app",
-        description: "Production Server",
+        url: process.env.API_URL || "http://localhost:8000",
+        description: "API Server",
       },
     ],
     components: {
@@ -50,10 +51,17 @@ app.get("/api-docs.json", (req, res) => {
 });
 
 // Halaman dokumentasi Swagger
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocs));
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerDocs)
+);
 
 // Folder uploads lama
-app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
+app.use(
+  "/uploads",
+  express.static(path.join(__dirname, "../uploads"))
+);
 
 // Halaman utama
 app.get("/", (req, res) => {
